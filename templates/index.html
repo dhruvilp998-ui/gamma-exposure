@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gamma Exposure (GEX) Institutional Terminal</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Plotly.js CDN -->
+    <script src="https://cdn.plot.ly/plotly-2.24.1.min.js"></script>
+    <!-- Custom Style Sheet -->
+    <link rel="stylesheet" href="/static/index.css">
+</head>
+<body>
+    <div class="glow-container">
+        <div class="radial-glow glow-blue"></div>
+        <div class="radial-glow glow-pink"></div>
+    </div>
+
+    <header class="app-header">
+        <div class="header-logo">
+            <i class="fa-solid fa-microchip logo-icon"></i>
+            <div>
+                <h1>GEX PRO</h1>
+                <p>Institutional Option Flow & Gamma Analytics</p>
+            </div>
+        </div>
+        
+        <div class="header-controls">
+            <!-- Symbol Selector Buttons -->
+            <div class="symbol-toggle-group">
+                <button class="symbol-btn active" id="btn-nifty" onclick="switchSymbol('NIFTY')">NIFTY</button>
+                <button class="symbol-btn" id="btn-banknifty" onclick="switchSymbol('BANKNIFTY')">BANKNIFTY</button>
+            </div>
+            
+            <div class="status-panel">
+                <span class="status-badge" id="mode-badge">
+                    <span class="pulse-indicator green" id="mode-pulse"></span>
+                    <span id="mode-text">SIMULATION MODE</span>
+                </span>
+                <span class="time-stamp" id="update-time">
+                    <i class="fa-regular fa-clock"></i> Last Update: --:--:--
+                </span>
+                <!-- Snapshot toggle button -->
+                <button class="action-btn" id="toggle-snapshot-btn" onclick="toggleSnapshot()">Show Full‑Day Snapshot</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="dashboard-grid">
+        
+        <!-- ROW 1: KEY EXPOSURE METRICS -->
+        <section class="metrics-row">
+            <div class="glass-card metric-card">
+                <div class="metric-info">
+                    <span class="metric-label">SPOT PRICE</span>
+                    <h2 class="metric-value" id="spot-price">--.00</h2>
+                    <span class="sub-label" style="font-size:0.8rem;color:#aaa;">Live</span>
+                </div>
+                <div class="metric-icon blue"><i class="fa-solid fa-chart-line"></i></div>
+            </div>
+
+            <div class="glass-card metric-card">
+                <div class="metric-info">
+                    <span class="metric-label">GAMMA FLIP LEVEL</span>
+                    <h2 class="metric-value" id="flip-level">--.00</h2>
+                </div>
+                <div class="metric-icon yellow"><i class="fa-solid fa-arrows-left-right"></i></div>
+            </div>
+
+            <div class="glass-card metric-card">
+                <div class="metric-info">
+                    <span class="metric-label">NET MARKET GEX</span>
+                    <h2 class="metric-value" id="net-gex">--.00 Cr</h2>
+                </div>
+                <div class="metric-icon purple"><i class="fa-solid fa-bolt"></i></div>
+            </div>
+
+            <div class="glass-card metric-card">
+                <div class="metric-info">
+                    <span class="metric-label">CALL / PUT WALLS</span>
+                    <div class="double-metrics">
+                        <div>
+                            <span class="sub-label">CE Wall</span>
+                            <span class="sub-val green" id="ce-wall">--</span>
+                        </div>
+                        <div class="divider"></div>
+                        <div>
+                            <span class="sub-label">PE Wall</span>
+                            <span class="sub-val red" id="pe-wall">--</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="metric-icon pink"><i class="fa-solid fa-shield-halved"></i></div>
+            </div>
+        </section>
+
+        <!-- ROW 1 SNAPSHOT: COMPARE DAY‑START METRICS (hidden by default) -->
+        <section class="metrics-row" id="snapshot-container" style="display:none; margin-top:12px;">
+            <div class="glass-card metric-card">
+                <div class="metric-info">
+                    <span class="metric-label">SPOT PRICE (Snapshot)</span>
+                    <h2 class="metric-value" id="spot-price-snap">--.00</h2>
+                </div>
+                <div class="metric-icon blue"><i class="fa-solid fa-chart-line"></i></div>
+            </div>
+
+            <div class="glass-card metric-card">
+                <div class="metric-info">
+                    <span class="metric-label">GAMMA FLIP LEVEL (Snapshot)</span>
+                    <h2 class="metric-value" id="flip-level-snap">--.00</h2>
+                </div>
+                <div class="metric-icon yellow"><i class="fa-solid fa-arrows-left-right"></i></div>
+            </div>
+
+            <div class="glass-card metric-card">
+                <div class="metric-info">
+                    <span class="metric-label">NET MARKET GEX (Snapshot)</span>
+                    <h2 class="metric-value" id="net-gex-snap">--.00 Cr</h2>
+                </div>
+                <div class="metric-icon purple"><i class="fa-solid fa-bolt"></i></div>
+            </div>
+
+            <div class="glass-card metric-card">
+                <div class="metric-info">
+                    <span class="metric-label">CALL / PUT WALLS (Snapshot)</span>
+                    <div class="double-metrics">
+                        <div>
+                            <span class="sub-label">CE Wall</span>
+                            <span class="sub-val green" id="ce-wall-snap">--</span>
+                        </div>
+                        <div class="divider"></div>
+                        <div>
+                            <span class="sub-label">PE Wall</span>
+                            <span class="sub-val red" id="pe-wall-snap">--</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="metric-icon pink"><i class="fa-solid fa-shield-halved"></i></div>
+            </div>
+        </section>
+
+        <!-- ROW 2: ACTIVE TRADING SIGNAL -->
+        <section class="signal-section glass-card" id="signal-container">
+            <div class="signal-header">
+                <h3><i class="fa-solid fa-satellite-dish"></i> ACTIVE ALGO SIGNAL</h3>
+                <span class="signal-badge" id="signal-state">NO SIGNAL</span>
+            </div>
+            
+            <div class="signal-body-grid">
+                <div class="signal-gauge">
+                    <div class="gauge-percentage" id="gauge-prob">--%</div>
+                    <div class="gauge-label">Probability Score</div>
+                </div>
+
+                <div class="signal-details">
+                    <div class="details-grid">
+                        <div class="detail-box">
+                            <span class="detail-label">Entry Price</span>
+                            <span class="detail-val" id="sig-entry">--</span>
+                        </div>
+                        <div class="detail-box">
+                            <span class="detail-label">Stop Loss</span>
+                            <span class="detail-val red" id="sig-sl">--</span>
+                        </div>
+                        <div class="detail-box">
+                            <span class="detail-label">Target 1</span>
+                            <span class="detail-val green" id="sig-t1">--</span>
+                        </div>
+                        <div class="detail-box">
+                            <span class="detail-label">Target 2</span>
+                            <span class="detail-val green" id="sig-t2">--</span>
+                        </div>
+                    </div>
+                    <div class="ratio-bar">
+                        <span>Risk Reward Ratio: <strong id="sig-rr">--</strong></span>
+                    </div>
+                </div>
+
+                <div class="signal-commentary">
+                    <h4>AI Engine Commentary</h4>
+                    <p id="sig-explanation">Analyzing options volatility skew and dealer positioning profiles. Loading real-time indicators...</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ROW 3: CHARTS TABS -->
+        <section class="charts-section glass-card">
+            <div class="tabs-header">
+                <div class="tabs-titles">
+                    <button class="tab-btn active" onclick="switchChartTab('tab-gex-curve')">GEX Curve</button>
+                    <button class="tab-btn" onclick="switchChartTab('tab-oi-heatmap')">OI Profile</button>
+                    <button class="tab-btn" onclick="switchChartTab('tab-timeline')">Level Timeline</button>
+                </div>
+                <h3><i class="fa-solid fa-chart-column"></i> Visualization Engine</h3>
+            </div>
+            
+            <div class="chart-content">
+                <div class="chart-wrapper active" id="tab-gex-curve">
+                    <div id="chart-gex-curve-plotly" style="width:100%; height:320px;"></div>
+                </div>
+                <div class="chart-wrapper" id="tab-oi-heatmap">
+                    <div id="chart-oi-plotly" style="width:100%; height:320px;"></div>
+                </div>
+                <div class="chart-wrapper" id="tab-timeline">
+                    <div id="chart-timeline-plotly" style="width:100%; height:320px;"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ROW 4: OPTION CHAIN TABLE -->
+        <section class="table-section glass-card">
+            <div class="table-header">
+                <h3><i class="fa-solid fa-list-ol"></i> Live Strike-Level Option Chain</h3>
+                <span class="table-info">Nearest Expiry | Values in INR Exposure</span>
+            </div>
+            <div class="table-container">
+                <table class="gex-table">
+                    <thead>
+                        <tr>
+                            <th colspan="7" class="call-header">CALLS (CE)</th>
+                            <th class="strike-header-title">STRIKE</th>
+                            <th colspan="7" class="put-header">PUTS (PE)</th>
+                        </tr>
+                        <tr class="sub-headers">
+                            <th>OI (Chg)</th>
+                            <th>Volume</th>
+                            <th>IV %</th>
+                            <th>Delta</th>
+                            <th>Gamma</th>
+                            <th>GEX</th>
+                            <th>Price</th>
+                            <th class="strike-col">Strike Price</th>
+                            <th>Price</th>
+                            <th>GEX</th>
+                            <th>Gamma</th>
+                            <th>Delta</th>
+                            <th>IV %</th>
+                            <th>Volume</th>
+                            <th>OI (Chg)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="option-chain-body">
+                        <!-- Filled dynamically by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- ROW 5: BACKTESTING ENGINE -->
+        <section class="backtest-section glass-card">
+            <div class="backtest-header">
+                <h3><i class="fa-solid fa-history"></i> Algorithmic Backtester</h3>
+                <div class="backtest-controls">
+                    <div class="control-input">
+                        <label>Capital (INR)</label>
+                        <input type="number" id="backtest-capital" value="1000000" min="50000">
+                    </div>
+                    <div class="control-input">
+                        <label>Period (Days)</label>
+                        <input type="number" id="backtest-days" value="30" min="5" max="90">
+                    </div>
+                    <button class="action-btn" id="run-backtest-btn" onclick="triggerBacktest()">
+                        <i class="fa-solid fa-play"></i> Run Backtest
+                    </button>
+                </div>
+            </div>
+
+            <div class="backtest-grid">
+                <div class="backtest-metrics">
+                    <div class="perf-card">
+                        <span class="perf-lbl">WIN RATE</span>
+                        <h4 id="bt-winrate">--%</h4>
+                    </div>
+                    <div class="perf-card">
+                        <span class="perf-lbl">CAGR</span>
+                        <h4 id="bt-cagr">--%</h4>
+                    </div>
+                    <div class="perf-card">
+                        <span class="perf-lbl">MAX DRAWDOWN</span>
+                        <h4 id="bt-drawdown" class="red-text">--%</h4>
+                    </div>
+                    <div class="perf-card">
+                        <span class="perf-lbl">PROFIT FACTOR</span>
+                        <h4 id="bt-factor">--</h4>
+                    </div>
+                    <div class="perf-card">
+                        <span class="perf-lbl">SHARPE RATIO</span>
+                        <h4 id="bt-sharpe">--</h4>
+                    </div>
+                </div>
+
+                <div class="backtest-trades">
+                    <h4>Historical Trade Log</h4>
+                    <div class="trades-table-container">
+                        <table class="trades-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Type</th>
+                                    <th>Entry</th>
+                                    <th>Exit</th>
+                                    <th>Entry Price</th>
+                                    <th>Exit Price</th>
+                                    <th>Points</th>
+                                    <th>Net PnL</th>
+                                    <th>Outcome</th>
+                                </tr>
+                            </thead>
+                            <tbody id="trade-log-body">
+                                <tr>
+                                    <td colspan="9" class="no-trades">No backtest run initiated.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="app-footer">
+        <p>&copy; 2026 Gamma Exposure platform. Engineered with Antigravity AI.</p>
+    </footer>
+
+    <!-- App JavaScript -->
+    <script src="/static/app.js"></script>
+</body>
+</html>
